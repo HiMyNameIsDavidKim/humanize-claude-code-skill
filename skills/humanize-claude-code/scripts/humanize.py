@@ -777,6 +777,22 @@ def run_memory_collect() -> None:
                   f"\t패턴: {','.join(t['patterns']) or '-'}\t낱말: {','.join(t['words']) or '-'}")
 
 
+def without_description(text: str) -> str:
+    """frontmatter 의 description 줄만 뺀 글을 돌려준다. description 값은 고쳐도 되는 자리다.
+
+    Args:
+        text: 메모리 파일 내용.
+
+    Returns:
+        description 줄을 뺀 글. frontmatter 가 없으면 그대로.
+    """
+    front = FRONTMATTER.match(text)
+    if not front:
+        return text
+    kept = [line for line in front.group().splitlines(True) if not line.startswith("description:")]
+    return "".join(kept) + text[front.end():]
+
+
 def protected_spans(text: str) -> Dict[str, List[str]]:
     """바뀌면 안 되는 자리를 종류별로 나온 순서대로 뽑는다.
 
@@ -784,9 +800,9 @@ def protected_spans(text: str) -> Dict[str, List[str]]:
         text: 메모리 파일 내용.
 
     Returns:
-        종류별 자리 목록. frontmatter 는 description 줄을 뺀 줄, 줄바꿈은 CRLF·LF 중 하나다.
+        종류별 자리 목록. 모든 종류에서 frontmatter 의 description 줄은 뺀다. 줄바꿈은 CRLF·LF 중 하나다.
     """
-    spans = {name: pattern.findall(text) for name, pattern in PROTECTED.items()}
+    spans = {name: pattern.findall(without_description(text)) for name, pattern in PROTECTED.items()}
     front = FRONTMATTER.match(text)
     lines = front.group().splitlines(True) if front else []
     spans["frontmatter"] = [line for line in lines if not line.startswith("description:")]
@@ -812,8 +828,9 @@ def check_target(target: MemoryTarget, backup: Path) -> List[str]:
     if DEFAULT_QUOTE_PATTERN in target["patterns"]:
         before["인용"] = after["인용"] = []
         position = 0
-        for quoted in PROTECTED["인용"].findall(original):
-            found = result.find(quoted[1:-1], position)
+        kept = without_description(result)
+        for quoted in PROTECTED["인용"].findall(without_description(original)):
+            found = kept.find(quoted[1:-1], position)
             if found < 0:
                 before["인용"] = [quoted]
                 break
@@ -878,6 +895,11 @@ if __name__ == "__main__":
     sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
+    # hook 은 세션 시작을 막으면 안 되므로 확인하지 않는다
+    if sys.argv[1] != "hook" and not DATA_DIR.is_dir():
+        raise HumanizeError(
+            f"데이터 폴더가 없습니다: '{DATA_DIR}'. 사용법: humanize.py <서브커맨드> <데이터 폴더> [인자...]"
+        )
     {
         "hook": run_hook,
         "refs": run_refs,

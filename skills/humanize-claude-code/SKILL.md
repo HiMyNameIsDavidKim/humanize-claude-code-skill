@@ -13,6 +13,8 @@ description: 지난 Claude Code 세션의 응답에서 AI 문체를 찾아 응�
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/humanize-claude-code/scripts/humanize.py" <서브커맨드> "${CLAUDE_PLUGIN_DATA}"
 ```
 
+인자를 받는 서브커맨드(`ban`·`unban`·`ban-scan`·`memory-collect`)는 데이터 폴더 뒤에 인자를 붙인다. 예: `python3 "${CLAUDE_PLUGIN_ROOT}/skills/humanize-claude-code/scripts/humanize.py" ban-scan "${CLAUDE_PLUGIN_DATA}" 판`
+
 아래에서 `DATA` 는 `${CLAUDE_PLUGIN_DATA}` 폴더다.
 
 ## 금지 낱말 등록·해제
